@@ -140,3 +140,64 @@ func (p *Plugin) emitUserInfoChange(userInfo *UserInfo) {
 		&model.WebsocketBroadcast{UserId: userInfo.UserID},
 	)
 }
+
+// MessageHasBeenPosted is invoked after a message has been posted.
+// This hook enables automatic translation of messages for users who have auto-translate activated.
+func (p *Plugin) MessageHasBeenPosted(c *plugin.Context, post *model.Post) {
+	// Don't translate system messages, bot messages, or empty messages
+	if post.Type != "" || post.Message == "" {
+		return
+	}
+
+	// Get channel members to translate the message for each user with auto-translate enabled
+	channelMembers, err := p.API.GetChannelMembers(post.ChannelId, 0, 1000)
+	if err != nil {
+		p.API.LogError("Failed to get channel members", "error", err.Error())
+		return
+	}
+
+	// Translate the message for each channel member who has auto-translate enabled
+	for _, member := range *channelMembers {
+		// Skip the post author - users typically don't want to translate their own messages
+		if member.UserId == post.UserId {
+			continue
+		}
+
+		// Get user info to check if auto-translate is enabled
+		userInfo, apiErr := p.getUserInfo(member.UserId)
+		if apiErr != nil {
+			// User hasn't configured auto-translate, skip
+			continue
+		}
+
+		// Only translate if auto-translate is activated for this user
+		if !userInfo.Activated {
+			continue
+		}
+
+		// Translate the message for this user
+		go p.translateAndNotifyUser(post, userInfo)
+	}
+}
+
+// translateAndNotifyUser translates a post and sends an ephemeral message to the user with the translation
+func (p *Plugin) translateAndNotifyUser(post *model.Post, userInfo *UserInfo) {
+	// Translate the message
+	translatedText, err := p.translateText(post.Message, userInfo.SourceLanguage, userInfo.TargetLanguage)
+	if err != nil {
+		p.API.LogError("Failed to translate message", "error", err.Error(), "post_id", post.Id, "user_id", userInfo.UserID)
+		return
+	}
+
+	// Create an ephemeral post with the translation
+	// This post is only visible to the specific user
+	ephemeralPost := &model.Post{
+		ChannelId: post.ChannelId,
+		UserId:    post.UserId, // Show as if posted by the original author
+		Message:   fmt.Sprintf("**[Auto-Translation to %s]**\n%s", languageCodes[userInfo.TargetLanguage], translatedText),
+		CreateAt:  post.CreateAt,
+		RootId:    post.Id, // Link it as a reply to the original post
+	}
+
+	p.API.SendEphemeralPost(userInfo.UserID, ephemeralPost)
+}

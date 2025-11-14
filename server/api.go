@@ -164,3 +164,30 @@ func (p *Plugin) setInfo(w http.ResponseWriter, r *http.Request) {
 	resp, _ := json.Marshal(info)
 	w.Write(resp)
 }
+
+// translateText translates a text from source language to target language using AWS Translate
+func (p *Plugin) translateText(text, sourceLanguage, targetLanguage string) (string, error) {
+	configuration := p.getConfiguration()
+
+	sess := session.Must(session.NewSession())
+	creds := credentials.NewStaticCredentials(configuration.AWSAccessKeyID, configuration.AWSSecretAccessKey, "")
+	_, err := creds.Get()
+	if err != nil {
+		return "", fmt.Errorf("bad AWS credentials: %w", err)
+	}
+
+	svc := translate.New(sess, aws.NewConfig().WithCredentials(creds).WithRegion(configuration.AWSRegion))
+
+	input := translate.TextInput{
+		SourceLanguageCode: &sourceLanguage,
+		TargetLanguageCode: &targetLanguage,
+		Text:               &text,
+	}
+
+	output, err := svc.Text(&input)
+	if err != nil {
+		return "", fmt.Errorf("AWS translation failed: %w", err)
+	}
+
+	return *output.TranslatedText, nil
+}
