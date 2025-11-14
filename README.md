@@ -11,14 +11,35 @@
 
 Message autotranslation is powered by Amazon Translate which is a text translation service that uses advanced machine learning technologies to provide high-quality translation on demand. Amazon Translate can translate text between the languages listed in its [website](https://docs.aws.amazon.com/translate/latest/dg/what-is.html).
 
-### Feature
-* __Translate__ option available at dropdown menu of each regular post.
+### Features
+
+#### 🚀 Automatic Translation (NEW!)
+* __Automatic message translation__ - Once enabled, all incoming messages are automatically translated without manual action
+* __Ephemeral posts__ - Translations appear only to the user who enabled auto-translation
+* __Intelligent filtering__ - Skips your own messages, system messages, and bot messages
+* __Per-user configuration__ - Each user can set their own target language
+
+#### Manual Translation (Legacy)
+* __Translate__ option available at dropdown menu of each regular post
+
+#### Configuration
 * __Slash commands__ to change user settings using `/autotranslate` slash command
     * __Check user info__ by issuing `/autotranslate info` to see current user setting
-    * __Turn on/off__ translation by issuing `/autotranslate [on|off]`
+    * __Turn on/off__ automatic translation by issuing `/autotranslate [on|off]`
     * __Change source language__ translation by initiating `/autotranslate source [language code]`
     * __Change target language__ translation by initiating `/autotranslate target [language code]`
-* __Supported Languages and its codes__ can be found at [Amazon Translate website](https://docs.aws.amazon.com/translate/latest/dg/what-is.html). 
+* __Supported Languages and its codes__ can be found at [Amazon Translate website](https://docs.aws.amazon.com/translate/latest/dg/what-is.html).
+
+### Quick Start
+
+Enable automatic translation in 2 simple steps:
+
+```bash
+/autotranslate on
+/autotranslate target de    # Replace 'de' with your desired language code
+```
+
+That's it! All incoming messages will now be automatically translated. 
 
 ### Installation
 
@@ -36,12 +57,32 @@ __Requires Mattermost 5.22 or higher__
 5. Test it out
     * In Mattermost, run the slash command `/autotranslate on` and see if `Translate` option becomes available at dropdown menu of a post.
 
-## Developing 
+## Building
+
+### Quick Build
+
+Use the provided build script for an easy build process:
+
+```bash
+./build-plugin.sh
+```
+
+### Manual Build
 
 This plugin contains both a server and web app portion.
 
-Use `make dist` to build distributions of the plugin that you can upload to a Mattermost server.
+```bash
+# Build plugin distribution
+make dist
 
-Use `make check-style` to check the style.
+# Check code style
+make check-style
 
-Use `make localdeploy` to deploy the plugin to your local server. You will need to restart the server to get the changes.
+# Run tests
+make test
+
+# Deploy to local server
+make localdeploy
+```
+
+For detailed build and deployment instructions, see [BUILD.md](BUILD.md).
